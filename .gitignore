@@ -6,3 +6,9 @@ desktop.ini
 .vscode/
 .idea/
 .vercel/
+# Environment & Secret files
+.env
+.env.*
+*.pem
+*.key
+secrets.json
