@@ -581,15 +581,13 @@ ul {
 .amz-all-btn {
   display: inline-flex;
   align-items: center;
-  gap: 0.38rem;
-  padding: 0.4rem 0.72rem;
+  justify-content: center;
+  padding: 0.42rem 0.5rem;
   background: transparent;
   color: var(--nav-text);
   border: none;
   outline: none;
   border-radius: 8px;
-  font-weight: 800;
-  font-size: 0.85rem;
   cursor: pointer;
   flex-shrink: 0;
   transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), color 0.2s ease, filter 0.25s ease;
@@ -3527,8 +3525,7 @@ ul {
     grid-template-columns: repeat(2, 1fr);
   }
 
-  .amz-deliver-box,
-  .amz-orders-box {
+  .amz-deliver-box {
     display: none;
   }
 }
@@ -3625,6 +3622,19 @@ ul {
   .amz-nav-right {
     order: 2;
     margin-left: auto;
+    gap: 0.35rem;
+  }
+
+  .amz-orders-box {
+    padding: 0.25rem 0.42rem;
+  }
+
+  .amz-orders-box .amz-nav-line-1 {
+    font-size: 0.64rem;
+  }
+
+  .amz-orders-box .amz-nav-line-2 {
+    font-size: 0.74rem;
   }
 
   .amz-search-form {
