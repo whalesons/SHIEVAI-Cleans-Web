@@ -609,6 +609,7 @@ ul {
   overflow-x: auto;
   scrollbar-width: none;
   flex: 1;
+  min-width: 0;
   padding: 0.25rem 0.15rem;
 }
 
@@ -669,8 +670,8 @@ ul {
 }
 
 .subnav-contact-cta {
-  margin-left: auto;
-  margin-right: 0.2rem;
+  margin-left: 0.2rem;
+  margin-right: 0.1rem;
   padding: 0.34rem 0.96rem;
   border-radius: 999px;
   background: var(--grad-gold);
@@ -3655,6 +3656,11 @@ ul {
 
   .amz-cart-label {
     display: none;
+  }
+
+  .subnav-contact-cta {
+    padding: 0.28rem 0.72rem;
+    font-size: 0.76rem;
   }
 
   .amz-catalog-grid {
