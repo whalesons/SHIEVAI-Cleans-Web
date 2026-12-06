@@ -418,7 +418,7 @@
   }
 
   // =========================================================================
-  // HERO BANNER CAROUSEL
+  // HERO BANNER CAROUSEL (TRUE SWIPABLE TRACK: MOBILE TOUCH + LAPTOP TOUCHPAD + DRAG)
   // =========================================================================
   const heroSlides = document.querySelectorAll('.amz-hero-slide');
   const heroSlidesTrack = document.getElementById('heroSlides');
@@ -429,38 +429,45 @@
   let activeSlide = 0;
   let slideInterval = null;
 
-  function showSlide(index, dir = 0) {
+  function applyTrackOffset(dragPx = 0) {
+    if (!heroSlidesTrack) return;
+    heroSlidesTrack.style.transform =
+      dragPx === 0
+        ? `translate3d(-${activeSlide * 100}%, 0, 0)`
+        : `translate3d(calc(-${activeSlide * 100}% + ${dragPx}px), 0, 0)`;
+  }
+
+  function showSlide(index) {
     activeSlide = (index + heroSlides.length) % heroSlides.length;
     heroSlides.forEach((s, i) => {
-      s.classList.remove('slide-from-right', 'slide-from-left');
       const isActive = i === activeSlide;
       s.classList.toggle('active', isActive);
-      if (isActive && dir !== 0) {
-        s.classList.add(dir > 0 ? 'slide-from-right' : 'slide-from-left');
-      }
+      s.setAttribute('aria-hidden', String(!isActive));
     });
     heroDots.forEach((d, i) => d.classList.toggle('active', i === activeSlide));
+    applyTrackOffset(0);
   }
 
   function startCarousel() {
     stopCarousel();
-    slideInterval = setInterval(() => showSlide(activeSlide + 1, 1), 5500);
+    slideInterval = setInterval(() => showSlide(activeSlide + 1), 5500);
   }
 
   function stopCarousel() {
     if (slideInterval) clearInterval(slideInterval);
   }
 
-  if (heroPrev) heroPrev.addEventListener('click', () => { showSlide(activeSlide - 1, -1); startCarousel(); });
-  if (heroNext) heroNext.addEventListener('click', () => { showSlide(activeSlide + 1, 1); startCarousel(); });
+  showSlide(0);
+
+  if (heroPrev) heroPrev.addEventListener('click', () => { showSlide(activeSlide - 1); startCarousel(); });
+  if (heroNext) heroNext.addEventListener('click', () => { showSlide(activeSlide + 1); startCarousel(); });
   heroDots.forEach((dot) => {
     dot.addEventListener('click', () => {
-      const targetIdx = Number(dot.dataset.slideTo);
-      const dir = targetIdx === activeSlide ? 0 : targetIdx > activeSlide ? 1 : -1;
-      showSlide(targetIdx, dir);
+      showSlide(Number(dot.dataset.slideTo));
       startCarousel();
     });
   });
+
   if (heroCarousel) {
     let heroVisible = true;
     heroCarousel.addEventListener('mouseenter', stopCarousel);
@@ -468,7 +475,7 @@
       if (heroVisible) startCarousel();
     });
 
-    // Touch / Finger Swipe Support for Mobile Screens
+    // 1. Mobile Finger Swipe (1:1 live horizontal slide tracking)
     let touchStartX = 0;
     let touchStartY = 0;
     let touchDeltaX = 0;
@@ -503,9 +510,14 @@
 
         if (swipeAxis === 'x') {
           touchDeltaX = dx;
+          // Gentle edge resistance on first/last slide while still allowing wrap swipe
+          const atEdge =
+            (activeSlide === 0 && dx > 0) ||
+            (activeSlide === heroSlides.length - 1 && dx < 0);
+          const visualDx = atEdge ? dx * 0.35 : dx;
           if (heroSlidesTrack) {
             heroSlidesTrack.classList.add('is-dragging');
-            heroSlidesTrack.style.transform = `translate3d(${dx * 0.45}px, 0, 0)`;
+            applyTrackOffset(visualDx);
           }
         }
       },
@@ -515,14 +527,17 @@
     function finishHeroSwipe() {
       if (heroSlidesTrack) {
         heroSlidesTrack.classList.remove('is-dragging');
-        heroSlidesTrack.style.transform = '';
       }
       if (swipeAxis === 'x') {
         const elapsed = Date.now() - touchStartTime;
-        const isSwipe = Math.abs(touchDeltaX) >= 40 || (Math.abs(touchDeltaX) >= 22 && elapsed < 260);
-        if (isSwipe) {
-          if (touchDeltaX < 0) showSlide(activeSlide + 1, 1);
-          else showSlide(activeSlide - 1, -1);
+        const width = heroCarousel.clientWidth || 360;
+        const passedDistance = Math.abs(touchDeltaX) >= Math.min(70, width * 0.16);
+        const passedFlick = Math.abs(touchDeltaX) >= 24 && elapsed < 280;
+        if (passedDistance || passedFlick) {
+          if (touchDeltaX < 0) showSlide(activeSlide + 1);
+          else showSlide(activeSlide - 1);
+        } else {
+          applyTrackOffset(0);
         }
       }
       swipeAxis = null;
@@ -532,6 +547,89 @@
 
     heroCarousel.addEventListener('touchend', finishHeroSwipe, { passive: true });
     heroCarousel.addEventListener('touchcancel', finishHeroSwipe, { passive: true });
+
+    // 2. Laptop Touchpad Two-Finger Horizontal Swipe Support
+    let padDeltaX = 0;
+    let padResetTimer = null;
+    let padLocked = false;
+    let padUnlockTimer = null;
+
+    heroCarousel.addEventListener(
+      'wheel',
+      (e) => {
+        // Only intercept clearly horizontal touchpad swipes; never block vertical scrolling
+        if (Math.abs(e.deltaX) <= Math.abs(e.deltaY) || Math.abs(e.deltaX) < 3) return;
+        e.preventDefault();
+
+        clearTimeout(padResetTimer);
+        padResetTimer = setTimeout(() => {
+          padDeltaX = 0;
+        }, 160);
+
+        if (padLocked) return;
+
+        padDeltaX += e.deltaX;
+        if (Math.abs(padDeltaX) >= 36) {
+          stopCarousel();
+          if (padDeltaX > 0) showSlide(activeSlide + 1);
+          else showSlide(activeSlide - 1);
+          padDeltaX = 0;
+          padLocked = true;
+          clearTimeout(padUnlockTimer);
+          padUnlockTimer = setTimeout(() => {
+            padLocked = false;
+            if (heroVisible) startCarousel();
+          }, 600);
+        }
+      },
+      { passive: false }
+    );
+
+    // 3. Desktop Mouse Click-and-Drag Support
+    let mouseDown = false;
+    let mouseStartX = 0;
+    let mouseDeltaX = 0;
+    let mouseMoved = false;
+
+    heroCarousel.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (e.target.closest('button, a')) return;
+      mouseDown = true;
+      mouseStartX = e.clientX;
+      mouseDeltaX = 0;
+      mouseMoved = false;
+      stopCarousel();
+      heroCarousel.classList.add('is-grabbing');
+      if (heroSlidesTrack) heroSlidesTrack.classList.add('is-dragging');
+    });
+
+    window.addEventListener('mousemove', (e) => {
+      if (!mouseDown) return;
+      const dx = e.clientX - mouseStartX;
+      if (Math.abs(dx) > 5) mouseMoved = true;
+      mouseDeltaX = dx;
+      const atEdge =
+        (activeSlide === 0 && dx > 0) ||
+        (activeSlide === heroSlides.length - 1 && dx < 0);
+      applyTrackOffset(atEdge ? dx * 0.35 : dx);
+    });
+
+    function finishMouseDrag() {
+      if (!mouseDown) return;
+      mouseDown = false;
+      heroCarousel.classList.remove('is-grabbing');
+      if (heroSlidesTrack) heroSlidesTrack.classList.remove('is-dragging');
+      if (mouseMoved && Math.abs(mouseDeltaX) >= 55) {
+        if (mouseDeltaX < 0) showSlide(activeSlide + 1);
+        else showSlide(activeSlide - 1);
+      } else {
+        applyTrackOffset(0);
+      }
+      mouseDeltaX = 0;
+      if (heroVisible) startCarousel();
+    }
+
+    window.addEventListener('mouseup', finishMouseDrag);
 
     if ('IntersectionObserver' in window) {
       const heroObs = new IntersectionObserver(

@@ -839,10 +839,19 @@ ul {
   padding-bottom: 5.8rem;
   border-bottom: 1px solid rgba(226, 179, 70, 0.18);
   touch-action: pan-y;
+  overscroll-behavior-x: contain;
+  cursor: grab;
+}
+
+.amz-hero-carousel.is-grabbing {
+  cursor: grabbing;
+  user-select: none;
 }
 
 .amz-hero-slides {
-  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  display: flex;
+  width: 100%;
+  transition: transform 0.44s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
@@ -862,36 +871,17 @@ ul {
 }
 
 .amz-hero-slide {
-  display: none;
+  flex: 0 0 100%;
+  width: 100%;
+  min-width: 100%;
+  display: flex;
+  align-items: center;
   padding: 2.5rem 0 2.1rem;
 }
 
-.amz-hero-slide.active {
-  display: block;
-  animation: fadeSlide 0.36s ease;
-}
-
-.amz-hero-slide.active.slide-from-right {
-  animation: slideFromRight 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-.amz-hero-slide.active.slide-from-left {
-  animation: slideFromLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-}
-
-@keyframes fadeSlide {
-  from { opacity: 0.3; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes slideFromRight {
-  from { opacity: 0.45; transform: translateX(36px); }
-  to { opacity: 1; transform: translateX(0); }
-}
-
-@keyframes slideFromLeft {
-  from { opacity: 0.45; transform: translateX(-36px); }
-  to { opacity: 1; transform: translateX(0); }
+.amz-hero-slide img {
+  -webkit-user-drag: none;
+  user-select: none;
 }
 
 .amz-slide-inner {
