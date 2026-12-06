@@ -838,6 +838,16 @@ ul {
   overflow: hidden;
   padding-bottom: 5.8rem;
   border-bottom: 1px solid rgba(226, 179, 70, 0.18);
+  touch-action: pan-y;
+}
+
+.amz-hero-slides {
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
+.amz-hero-slides.is-dragging {
+  transition: none;
 }
 
 .amz-hero-carousel::after {
@@ -858,12 +868,30 @@ ul {
 
 .amz-hero-slide.active {
   display: block;
-  animation: fadeSlide 0.4s ease;
+  animation: fadeSlide 0.36s ease;
+}
+
+.amz-hero-slide.active.slide-from-right {
+  animation: slideFromRight 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.amz-hero-slide.active.slide-from-left {
+  animation: slideFromLeft 0.32s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 @keyframes fadeSlide {
   from { opacity: 0.3; transform: translateY(6px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes slideFromRight {
+  from { opacity: 0.45; transform: translateX(36px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes slideFromLeft {
+  from { opacity: 0.45; transform: translateX(-36px); }
+  to { opacity: 1; transform: translateX(0); }
 }
 
 .amz-slide-inner {

@@ -421,6 +421,7 @@
   // HERO BANNER CAROUSEL
   // =========================================================================
   const heroSlides = document.querySelectorAll('.amz-hero-slide');
+  const heroSlidesTrack = document.getElementById('heroSlides');
   const heroDots = document.querySelectorAll('.hero-dot');
   const heroPrev = document.getElementById('heroPrev');
   const heroNext = document.getElementById('heroNext');
@@ -428,26 +429,35 @@
   let activeSlide = 0;
   let slideInterval = null;
 
-  function showSlide(index) {
+  function showSlide(index, dir = 0) {
     activeSlide = (index + heroSlides.length) % heroSlides.length;
-    heroSlides.forEach((s, i) => s.classList.toggle('active', i === activeSlide));
+    heroSlides.forEach((s, i) => {
+      s.classList.remove('slide-from-right', 'slide-from-left');
+      const isActive = i === activeSlide;
+      s.classList.toggle('active', isActive);
+      if (isActive && dir !== 0) {
+        s.classList.add(dir > 0 ? 'slide-from-right' : 'slide-from-left');
+      }
+    });
     heroDots.forEach((d, i) => d.classList.toggle('active', i === activeSlide));
   }
 
   function startCarousel() {
     stopCarousel();
-    slideInterval = setInterval(() => showSlide(activeSlide + 1), 5500);
+    slideInterval = setInterval(() => showSlide(activeSlide + 1, 1), 5500);
   }
 
   function stopCarousel() {
     if (slideInterval) clearInterval(slideInterval);
   }
 
-  if (heroPrev) heroPrev.addEventListener('click', () => { showSlide(activeSlide - 1); startCarousel(); });
-  if (heroNext) heroNext.addEventListener('click', () => { showSlide(activeSlide + 1); startCarousel(); });
+  if (heroPrev) heroPrev.addEventListener('click', () => { showSlide(activeSlide - 1, -1); startCarousel(); });
+  if (heroNext) heroNext.addEventListener('click', () => { showSlide(activeSlide + 1, 1); startCarousel(); });
   heroDots.forEach((dot) => {
     dot.addEventListener('click', () => {
-      showSlide(Number(dot.dataset.slideTo));
+      const targetIdx = Number(dot.dataset.slideTo);
+      const dir = targetIdx === activeSlide ? 0 : targetIdx > activeSlide ? 1 : -1;
+      showSlide(targetIdx, dir);
       startCarousel();
     });
   });
@@ -457,6 +467,72 @@
     heroCarousel.addEventListener('mouseleave', () => {
       if (heroVisible) startCarousel();
     });
+
+    // Touch / Finger Swipe Support for Mobile Screens
+    let touchStartX = 0;
+    let touchStartY = 0;
+    let touchDeltaX = 0;
+    let touchStartTime = 0;
+    let swipeAxis = null; // 'x' | 'y' | null
+
+    heroCarousel.addEventListener(
+      'touchstart',
+      (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+        touchDeltaX = 0;
+        touchStartTime = Date.now();
+        swipeAxis = null;
+        stopCarousel();
+      },
+      { passive: true }
+    );
+
+    heroCarousel.addEventListener(
+      'touchmove',
+      (e) => {
+        if (e.touches.length !== 1) return;
+        const dx = e.touches[0].clientX - touchStartX;
+        const dy = e.touches[0].clientY - touchStartY;
+
+        if (!swipeAxis) {
+          if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+          swipeAxis = Math.abs(dx) > Math.abs(dy) ? 'x' : 'y';
+        }
+
+        if (swipeAxis === 'x') {
+          touchDeltaX = dx;
+          if (heroSlidesTrack) {
+            heroSlidesTrack.classList.add('is-dragging');
+            heroSlidesTrack.style.transform = `translate3d(${dx * 0.45}px, 0, 0)`;
+          }
+        }
+      },
+      { passive: true }
+    );
+
+    function finishHeroSwipe() {
+      if (heroSlidesTrack) {
+        heroSlidesTrack.classList.remove('is-dragging');
+        heroSlidesTrack.style.transform = '';
+      }
+      if (swipeAxis === 'x') {
+        const elapsed = Date.now() - touchStartTime;
+        const isSwipe = Math.abs(touchDeltaX) >= 40 || (Math.abs(touchDeltaX) >= 22 && elapsed < 260);
+        if (isSwipe) {
+          if (touchDeltaX < 0) showSlide(activeSlide + 1, 1);
+          else showSlide(activeSlide - 1, -1);
+        }
+      }
+      swipeAxis = null;
+      touchDeltaX = 0;
+      if (heroVisible) startCarousel();
+    }
+
+    heroCarousel.addEventListener('touchend', finishHeroSwipe, { passive: true });
+    heroCarousel.addEventListener('touchcancel', finishHeroSwipe, { passive: true });
+
     if ('IntersectionObserver' in window) {
       const heroObs = new IntersectionObserver(
         (entries) => {
